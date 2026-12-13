@@ -1,0 +1,102 @@
+[
+ {
+  "name": "Data engineer",
+  "text": "Data engineer, 5 years. Python, SQL, Spark, Airflow, Kafka. Built ETL pipelines and a data warehouse on AWS and Snowflake.",
+  "relevant_title_regex": "data (engineer|architect)|etl|data platform"
+ },
+ {
+  "name": "Data analyst",
+  "text": "Data analyst, 3 years. SQL, Tableau, Power BI, Excel. Built dashboards and reported business KPIs to stakeholders.",
+  "relevant_title_regex": "data analyst|business (intelligence|analyst)|reporting analyst|analytics"
+ },
+ {
+  "name": "ML engineer",
+  "text": "Machine learning engineer. Python, PyTorch, deep learning, NLP. Trained and deployed models with Docker and Kubernetes.",
+  "relevant_title_regex": "machine learning|data scien|\\bml\\b|\\bai\\b"
+ },
+ {
+  "name": "Frontend developer",
+  "text": "Frontend developer, 4 years. JavaScript, TypeScript, React, CSS. Built responsive web applications.",
+  "relevant_title_regex": "front.?end|react|ui (developer|engineer)|web developer|javascript|full.?stack"
+ },
+ {
+  "name": "DevOps engineer",
+  "text": "DevOps engineer. Kubernetes, Terraform, CI/CD, Linux, AWS. Automated deployments and monitoring.",
+  "relevant_title_regex": "devops|site reliability|\\bsre\\b|cloud|platform engineer|infrastructure"
+ },
+ {
+  "name": "Security analyst",
+  "text": "Cybersecurity analyst. Incident response, SIEM, vulnerability management, network security, ISO 27001.",
+  "relevant_title_regex": "secur|cyber"
+ },
+ {
+  "name": "Registered nurse",
+  "text": "Registered nurse with 6 years in medical-surgical units. Patient care, medication administration, electronic health records, BLS.",
+  "relevant_title_regex": "nurse|\\brn\\b|nursing"
+ },
+ {
+  "name": "Accountant",
+  "text": "Staff accountant. Month-end close, general ledger, reconciliations, GAAP, accounts payable, Excel.",
+  "relevant_title_regex": "account|controller|bookkeep"
+ },
+ {
+  "name": "HR recruiter",
+  "text": "Recruiter with 4 years of full-cycle talent acquisition, sourcing candidates, interviews and onboarding.",
+  "relevant_title_regex": "recruit|talent|human resources|\\bhr\\b"
+ },
+ {
+  "name": "Digital marketer",
+  "text": "Digital marketing specialist. SEO, paid search, social media campaigns, content and email marketing, Google Analytics.",
+  "relevant_title_regex": "marketing|seo|social media|content"
+ },
+ {
+  "name": "Sales representative",
+  "text": "B2B sales representative. Prospecting, pipeline management, Salesforce CRM, negotiation, exceeded quota three years.",
+  "relevant_title_regex": "sales|account (executive|manager)|business development"
+ },
+ {
+  "name": "Customer service",
+  "text": "Customer service representative in a call centre. Handled customer enquiries, complaints and order tracking.",
+  "relevant_title_regex": "customer (service|support|care|experience)|call cent|client service"
+ },
+ {
+  "name": "Project manager",
+  "text": "Project manager, PMP. Planned and delivered cross-functional projects, budgets, risk registers, Agile and Scrum.",
+  "relevant_title_regex": "project (manager|coordinator|lead)|program manager|scrum master"
+ },
+ {
+  "name": "Graphic designer",
+  "text": "Graphic designer. Adobe Photoshop, Illustrator, InDesign. Brand identity, print and digital assets.",
+  "relevant_title_regex": "design"
+ },
+ {
+  "name": "Mechanical engineer",
+  "text": "Mechanical engineer. SolidWorks, CAD, tolerance analysis, prototyping and manufacturing support.",
+  "relevant_title_regex": "mechanical|design engineer|manufacturing engineer|product engineer"
+ },
+ {
+  "name": "Electrician",
+  "text": "Licensed electrician. Installed and repaired wiring, panels and motor controls in commercial and industrial sites.",
+  "relevant_title_regex": "electric"
+ },
+ {
+  "name": "Paralegal",
+  "text": "Paralegal with 5 years in litigation. Legal research, drafting pleadings, contract review, court filings.",
+  "relevant_title_regex": "paralegal|legal|attorney|counsel|litigation"
+ },
+ {
+  "name": "Teacher",
+  "text": "Elementary school teacher. Lesson planning, classroom management, parent communication, student assessment.",
+  "relevant_title_regex": "teach|instructor|educator|tutor"
+ },
+ {
+  "name": "Supply chain",
+  "text": "Supply chain coordinator. Procurement, inventory planning, vendor management, logistics, SAP.",
+  "relevant_title_regex": "supply chain|logistics|procurement|buyer|purchas|inventory|planner"
+ },
+ {
+  "name": "Pharmacy technician",
+  "text": "Certified pharmacy technician. Prescription processing, inventory, insurance claims, patient counselling support.",
+  "relevant_title_regex": "pharmac"
+ }
+]

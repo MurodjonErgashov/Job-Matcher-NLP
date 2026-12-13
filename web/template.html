@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job market intelligence with NLP</title>
+<style>
+  :root { color-scheme: light; --page:#f6f6f4; --card:#fff; --ink:#191919; --muted:#666; --line:#e4e4e0; --s1:#257de0; --s1soft:#257de040; }
+  @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --page:#121212; --card:#1c1c1c; --ink:#efefef; --muted:#9c9c9c; --line:#333; --s1:#338ced; --s1soft:#338ced55; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--page); color:var(--ink); font:15px/1.55 system-ui,sans-serif; }
+  main { max-width:1040px; margin:0 auto; padding:28px 16px 64px; }
+  h1 { margin:0 0 6px; font-size:28px; } h2 { font-size:19px; margin:40px 0 6px; } h3 { font-size:14px; margin:0 0 10px; }
+  p { margin:4px 0 12px; } .muted { color:var(--muted); font-size:13px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:12px; min-width:0; overflow-x:auto; }
+  .grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); }
+  .two { grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr)); } .grid > .card { margin:0; }
+  .tile b { display:block; font-size:28px; font-weight:600; }
+  table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+  th,td { text-align:right; padding:6px 8px; border-bottom:1px solid var(--line); }
+  th:first-child,td:first-child { text-align:left; } th { color:var(--muted); font-weight:500; }
+  .bars { display:grid; grid-template-columns:max-content 1fr max-content; gap:6px 10px; align-items:center; font-size:13px; }
+  .bars i { display:block; height:14px; min-width:2px; background:var(--s1); border-radius:0 4px 4px 0; }
+  .range { position:relative; height:14px; }
+  .range i { position:absolute; height:14px; background:var(--s1soft); border-radius:4px; }
+  .range b { position:absolute; width:3px; height:14px; background:var(--s1); }
+  textarea,select,button { font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:6px; padding:7px 10px; max-width:100%; }
+  textarea { width:100%; min-height:130px; } button { cursor:pointer; background:var(--s1); color:#fff; border-color:var(--s1); }
+  .job { border-top:1px solid var(--line); padding:10px 0; font-size:13px; } .job strong { font-size:14px; }
+  .chip { display:inline-block; border:1px solid var(--line); border-radius:99px; padding:1px 8px; margin:2px; font-size:12px; }
+  nav { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
+  nav a { color:var(--ink); text-decoration:none; font-size:13px; border:1px solid var(--line); border-radius:99px; padding:4px 12px; background:var(--card); }
+  a { color:var(--s1); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Job market intelligence with NLP</h1>
+  <p class="muted" id="subtitle"></p>
+  <nav><a href="#try">Try the matcher</a><a href="#demand">Skills in demand</a><a href="#salary">Salaries</a><a href="#models">Model results</a><a href="#matching">CV matching</a><a href="#limits">Limits</a></nav>
+  <div class="grid" id="tiles"></div>
+
+  <h2 id="try">Try it: match a CV to jobs</h2>
+  <p class="muted">Matching runs entirely in your browser; nothing is uploaded. This demo matches on skills and title words against a sample of <span id="nsample"></span> ads. The full pipeline below uses embeddings and a reranker.</p>
+  <div class="card">
+    <p><select id="example" aria-label="Example CV"></select></p>
+    <textarea id="cv" aria-label="CV text" placeholder="Paste CV text here"></textarea>
+    <p><button id="go">Find matching jobs</button> <button id="ask" hidden>Get AI advice</button></p>
+    <p class="muted" id="askNote" hidden></p>
+    <div id="advice" aria-live="polite"></div>
+    <div id="result" aria-live="polite"></div>
+  </div>
+
+  <h2 id="demand">Skills in demand</h2>
+  <p id="demandNote"></p>
+  <div class="card"><p><select id="group" aria-label="Skill group"></select></p><div class="bars" id="skillBars"></div></div>
+
+  <h2 id="salary">What the ads pay</h2>
+  <p class="muted">Yearly USD, from ads that state pay. The mark is the median; the band covers the middle half.</p>
+  <div class="grid two"><div class="card"><h3>By seniority</h3><div class="bars" id="salSen"></div></div>
+    <div class="card"><h3>By job function</h3><div class="bars" id="salFn"></div></div></div>
+  <div class="card" id="salModel"></div>
+
+  <h2 id="models">Classifying seniority and function</h2>
+  <p class="muted">Tested on companies the models never saw. Macro F1 weights rare classes equally, so it is the fairer score.</p>
+  <div class="grid two" id="clf"></div>
+
+  <h2 id="matching">Matching by meaning</h2>
+  <div class="card" id="matchTable"></div>
+  <div class="card" id="bias"></div>
+
+  <h2 id="limits">What this cannot tell you</h2>
+  <div class="card"><ul id="limitList"></ul></div>
+  <p class="muted">Data: <a href="https://www.kaggle.com/datasets/arshkon/linkedin-job-postings">LinkedIn Job Postings (2023–2024)</a> by Arsh Kon and contributors on Kaggle, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Data was cleaned, deduplicated, sampled and summarised; the data on this page is shared under the same licence. Not affiliated with LinkedIn.</p>
+</main>
+<script>/*MATCHER*/</script>
+<script>
+const D = /*DATA*/null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const num = n => n.toLocaleString("en-US"), pct = v => (v * 100).toFixed(1) + "%", usd = v => "$" + Math.round(v / 1000) + "k";
+const table = (head, rows) => `<table><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table>`;
+const S = D.stats;
+$("subtitle").textContent = `${num(S.clean_rows)} unique job ads from ${num(S.companies)} companies, mostly in the United States, 2023–2024.`;
+$("tiles").innerHTML = D.tiles.map(([v, l]) => `<div class="card tile"><b>${v}</b><span class="muted">${l}</span></div>`).join("");
+$("nsample").textContent = num(D.jobs.length);
+
+const match = buildMatcher(D);
+$("example").innerHTML = `<option value="">Choose an example CV…</option>` + D.cvs.map((c, i) => `<option value="${i}">${esc(c.name)}</option>`).join("");
+function run() {
+  const cv = $("cv").value.trim();
+  if (!cv) { $("result").innerHTML = `<p class="muted">Paste a CV or choose an example first.</p>`; return; }
+  const r = match(cv, 10);
+  if (!r.matches.length) { $("result").innerHTML = `<p class="muted">No match. Try adding skills and a job title.</p>`; return; }
+  const pays = r.matches.map(m => m.job[4]).sort((a, b) => a - b), mid = pays[Math.floor(pays.length / 2)];
+  $("result").innerHTML = `<p><b>Skills found:</b> ${r.skills.map(s => `<span class="chip">${esc(s)}</span>`).join("") || "none from the list"}</p>
+    <p><b>Estimated salary band for these matches:</b> ${usd(mid * D.band[0])} – ${usd(mid * D.band[1])} <span class="muted">(US market, model estimate)</span></p>` +
+    r.matches.map(({ job: j }) => {
+      const gap = j[3].filter(s => !r.idx.has(s)).map(s => D.skillNames[s]);
+      return `<div class="job"><strong>${esc(j[0])}</strong> · ${esc(j[1])} · ${esc(j[2])}<br>${j[5] ? "Advertised about " + usd(j[5]) : "Estimated about " + usd(j[4])}
+        · Skill gap: ${gap.length ? gap.slice(0, 6).map(s => `<span class="chip">${esc(s)}</span>`).join("") : "none listed"}</div>`;
+    }).join("");
+}
+$("go").onclick = run;
+
+// AI advice appears only when the page is served by serve.py, which holds the API key.
+if (location.protocol.startsWith("http")) fetch("/api/health").then(r => r.json()).then(h => {
+  if (!h.ai) return;
+  $("ask").hidden = $("askNote").hidden = false;
+  $("askNote").textContent = `"Get AI advice" sends your CV text, with emails and phone numbers removed, to OpenAI (${h.model}).`;
+}).catch(() => {});
+$("ask").onclick = async () => {
+  const cv = $("cv").value.trim();
+  if (!cv) { $("advice").innerHTML = `<p class="muted">Paste a CV or choose an example first.</p>`; return; }
+  run();
+  const r = match(cv, 10);
+  const jobs = r.matches.map(({ job: j }) => ({ title: j[0], gap: j[3].filter(s => !r.idx.has(s)).map(s => D.skillNames[s]).join(", ") }));
+  $("ask").disabled = true;
+  $("advice").innerHTML = `<p class="muted">Asking the model…</p>`;
+  try {
+    const res = await fetch("/api/advice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cv, jobs }) });
+    const a = await res.json();
+    if (!res.ok) throw new Error(a.error);
+    const list = (title, items) => `<h3>${title}</h3><ul>${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+    $("advice").innerHTML = `<div class="card"><p>${esc(a.summary)}</p>${list("Strengths", a.strengths)}${list("Gaps", a.gaps)}${list("Next steps", a.next_steps)}
+      <p class="muted">Written by an AI model. Check it before relying on it.</p></div>`;
+  } catch (e) {
+    $("advice").innerHTML = `<p class="muted">Advice unavailable: ${esc(e.message)}</p>`;
+  }
+  $("ask").disabled = false;
+};
+$("example").onchange = e => { if (e.target.value !== "") { $("cv").value = D.cvs[e.target.value].text; run(); } };
+
+$("demandNote").textContent = D.demandNote;
+const groups = Object.keys(D.demand);
+$("group").innerHTML = groups.map(g => `<option>${esc(g)}</option>`).join("");
+function bars() {
+  const rows = D.demand[$("group").value], max = Math.max(...rows.map(r => r[1]));
+  $("skillBars").innerHTML = rows.map(([n, v]) => `<span>${esc(n)}</span><span><i style="width:${v / max * 100}%"></i></span><span>${pct(v)}</span>`).join("");
+}
+$("group").onchange = bars; bars();
+
+const maxPay = Math.max(...[...D.salSen, ...D.salFn].map(r => r[3]));
+const ranges = rows => rows.map(([n, lo, med, hi, count]) => `<span title="${num(count)} ads">${esc(n)}</span>
+  <span class="range" title="${usd(lo)} – ${usd(hi)}, ${num(count)} ads"><i style="left:${lo / maxPay * 100}%;width:${(hi - lo) / maxPay * 100}%"></i><b style="left:${med / maxPay * 100}%"></b></span><span>${usd(med)}</span>`).join("");
+$("salSen").innerHTML = ranges(D.salSen); $("salFn").innerHTML = ranges(D.salFn);
+const M = D.salary;
+$("salModel").innerHTML = `<h3>Predicting pay from the ad text (${num(M.test_rows)} test ads, pay figures removed from the text)</h3>` +
+  table(["Model", "Mean error", "Typical error"], [["Median pay for that seniority", usd(M.baseline_median_by_seniority.mae_usd), pct(M.baseline_median_by_seniority.median_abs_pct_error)],
+    ["Ridge regression on TF-IDF", usd(M.ridge_tfidf.mae_usd), pct(M.ridge_tfidf.median_abs_pct_error)]]) +
+  `<p class="muted">The 50% band contained the real salary ${pct(M.coverage_50pct_band)} of the time, the 80% band ${pct(M.coverage_80pct_band)}.</p>`;
+
+$("clf").innerHTML = Object.entries(D.classifiers).map(([t, r]) => `<div class="card"><h3>${t[0].toUpperCase() + t.slice(1)} (${r.classes} classes, ${num(r.test_rows)} test ads)</h3>` +
+  table(["Model", "Accuracy", "Macro F1", "Sec / 1,000 ads"], Object.entries(r.models).map(([n, m]) => [esc(n), pct(m.accuracy), m.macro_f1.toFixed(3), n === "Majority class" ? "–" : m.sec_per_1000_ads.toFixed(2)])) +
+  `<p class="muted">With the job title removed, TF-IDF macro F1 drops to ${r.without_title_macro_f1.toFixed(3)}.</p></div>`).join("");
+
+const R = D.matching;
+$("matchTable").innerHTML = `<h3>${R.cvs} test CVs against ${num(S.clean_rows)} ads</h3>` +
+  table(["Method", "Relevant in top 10", "Mean reciprocal rank", "Sec per CV"], Object.entries(R.methods).map(([n, m]) => [n, pct(m.precision_at_10), m.mrr.toFixed(3), m.sec_per_cv.toFixed(2)])) +
+  `<p class="muted">The CVs are short synthetic profiles. A result counts as relevant when the job title fits the profile, a rough automatic label rather than a human judgement.${D.webPrecision == null ? "" : ` The in-browser keyword demo scores ${pct(D.webPrecision)} on the same test against its smaller sample.`}</p>`;
+$("bias").innerHTML = `<h3>Bias check: does an irrelevant detail change the results?</h3>` +
+  table(["Added to the CV", "Top 10 unchanged: embeddings", "with reranker"], Object.entries(R.top10_unchanged).map(([n, v]) => [n, pct(v["Embeddings"]), pct(v["Embeddings + reranker"])])) +
+  `<p class="muted">Both sides of each comparison share the same neutral sentence, so only the detail differs. 100% would mean it made no difference; lower values mean the matcher reacts to something it should ignore. The test CVs are very short, which likely makes any added words count for more than in a full CV.</p>`;
+$("limitList").innerHTML = D.limits.map(l => `<li>${esc(l)}</li>`).join("");
+</script>
+</body>
+</html>
